@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { connectDB } from '@/lib/mongodb';
 import { Post } from '@/lib/models/Post';
 import { User } from '@/lib/models/User';
+import { EditRequest } from '@/lib/models/EditRequest';
 import { getSessionUser } from '@/lib/auth';
 
 type Params = { params: Promise<{ id: string }> };
@@ -25,7 +26,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     }
 }
 
-// PUT /api/posts/[id]  – requires login (any user)
+// PUT /api/posts/[id]  – requires login; must be author OR have an approved edit request
 export async function PUT(req: NextRequest, { params }: Params) {
     const { id } = await params;
     try {
@@ -38,6 +39,23 @@ export async function PUT(req: NextRequest, { params }: Params) {
         // Fetch current state before updating (to record prev snapshot)
         const existing = await Post.findById(id);
         if (!existing) return NextResponse.json({ success: false, error: 'Post not found' }, { status: 404 });
+
+        const isAuthor = existing.authorId.toString() === session.userId;
+
+        if (!isAuthor) {
+            // Check for an approved edit request
+            const approved = await EditRequest.findOne({
+                requesterId: new Types.ObjectId(session.userId),
+                postId: new Types.ObjectId(id),
+                status: 'approved',
+            });
+            if (!approved) {
+                return NextResponse.json(
+                    { success: false, error: 'You need approval from the post owner to edit this post' },
+                    { status: 403 }
+                );
+            }
+        }
 
         const newTitle = title ?? existing.title;
         const newContent = content ?? existing.content;
