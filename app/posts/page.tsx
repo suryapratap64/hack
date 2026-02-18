@@ -46,8 +46,8 @@ interface EditRequestItem {
 }
 
 interface EditRequests {
-    incoming: EditRequestItem[];  // I am the owner
-    outgoing: EditRequestItem[];  // I am the requester
+    incoming: EditRequestItem[];
+    outgoing: EditRequestItem[];
 }
 
 type ModalMode = 'create' | 'edit' | null;
@@ -73,96 +73,97 @@ function formatFull(iso: string): string {
 
 function av(name: string) { return name?.[0]?.toUpperCase() ?? '?'; }
 
-// ─── CommitRow ────────────────────────────────────────────────────────────────
+// ─── Update List ──────────────────────────────────────────────────────────────
 
-function CommitRow({ entry, index, total }: { entry: EditEntry; index: number; total: number }) {
-    const [expanded, setExpanded] = useState(false);
-    const titleChanged = entry.prev.title !== entry.curr.title;
-    const contentChanged = entry.prev.content !== entry.curr.content;
-    const changedFields = [titleChanged && 'title', contentChanged && 'content'].filter(Boolean) as string[];
-
-    return (
-        <li className="relative flex gap-3">
-            {index < total - 1 && <div className="absolute left-[13px] top-7 bottom-0 w-px bg-white/5" />}
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-violet-600/80 border border-violet-500/40 flex items-center justify-center text-white text-[10px] font-bold z-10">
-                {av(entry.updatedByName)}
-            </div>
-            <div className="flex-1 mb-3">
-                <button onClick={() => setExpanded(v => !v)}
-                    className="w-full text-left bg-slate-800/50 hover:bg-slate-800/80 border border-white/5 hover:border-white/10 rounded-xl px-3 py-2.5 transition-all">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-slate-200 text-xs font-medium truncate">{entry.updatedByName}</span>
-                            <span className="text-slate-600 font-mono text-[10px]">#{entry.updatedBy.slice(-6)}</span>
-                            <span className="text-slate-600 text-[10px]">edited</span>
-                            {changedFields.map(f => (
-                                <span key={f} className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/20">{f}</span>
-                            ))}
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-slate-600 text-[10px]" title={formatFull(entry.updatedAt)}>{timeAgo(entry.updatedAt)}</span>
-                            <span className={`text-slate-500 text-[10px] transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}>▾</span>
-                        </div>
-                    </div>
-                </button>
-                {expanded && (
-                    <div className="mt-1.5 bg-slate-900/80 border border-white/5 rounded-xl overflow-hidden text-xs">
-                        <div className="px-3 py-2 border-b border-white/5 text-slate-500 text-[10px] font-mono">
-                            {formatFull(entry.updatedAt)} · by {entry.updatedByName} ({entry.updatedBy})
-                        </div>
-                        {titleChanged && (
-                            <div className="px-3 py-2.5 border-b border-white/5">
-                                <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1.5 font-semibold">Title</p>
-                                <div className="flex gap-2 items-start mb-1"><span className="text-red-500 font-mono shrink-0">−</span><p className="text-red-400/90 line-through">{entry.prev.title}</p></div>
-                                <div className="flex gap-2 items-start"><span className="text-emerald-500 font-mono shrink-0">+</span><p className="text-emerald-400/90">{entry.curr.title}</p></div>
-                            </div>
-                        )}
-                        {contentChanged && (
-                            <div className="px-3 py-2.5">
-                                <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1.5 font-semibold">Content</p>
-                                <div className="flex gap-2 items-start mb-1"><span className="text-red-500 font-mono shrink-0">−</span><p className="text-red-400/90 line-through line-clamp-3">{entry.prev.content}</p></div>
-                                <div className="flex gap-2 items-start"><span className="text-emerald-500 font-mono shrink-0">+</span><p className="text-emerald-400/90 line-clamp-3">{entry.curr.content}</p></div>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
-        </li>
-    );
-}
-
-function CommitsTimeline({ history, authorName, createdAt }: { history: EditEntry[]; authorName: string; createdAt: string; }) {
+function UpdateList({ history, authorName, createdAt }: {
+    history: EditEntry[];
+    authorName: string;
+    createdAt: string;
+}) {
+    // Newest first
     const reversed = [...history].reverse();
+
     return (
-        <div className="mt-4 pt-4 border-t border-white/5">
-            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-3">Commits · {history.length + 1}</p>
-            <ol>
+        <div className="mt-4 pt-4 border-t border-gray-100">
+            <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-3">
+                Updates · {history.length + 1}
+            </p>
+
+            <div className="space-y-2">
+                {/* Edit entries — newest first */}
                 {reversed.map((entry, idx) => (
-                    <CommitRow key={idx} entry={entry} index={idx} total={reversed.length + 1} />
-                ))}
-                <li className="flex gap-3">
-                    <div className="flex-shrink-0 w-7 h-7 rounded-full bg-indigo-600/80 border border-indigo-500/40 flex items-center justify-center text-white text-[10px] font-bold z-10">{av(authorName)}</div>
-                    <div className="flex-1">
-                        <div className="bg-slate-800/30 border border-white/5 rounded-xl px-3 py-2.5">
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-slate-300 text-xs font-medium">{authorName}</span>
-                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-indigo-500/15 text-indigo-400 border border-indigo-500/20">created</span>
-                                </div>
-                                <span className="text-slate-600 text-[10px]" title={formatFull(createdAt)}>{timeAgo(createdAt)}</span>
+                    <div key={idx} className="border border-gray-200 rounded-lg overflow-hidden text-xs">
+                        {/* Header: who + when */}
+                        <div className="flex items-center justify-between px-3 py-2 bg-gray-50 border-b border-gray-100">
+                            <div className="flex items-center gap-2">
+                                <span className="w-5 h-5 rounded-full bg-black flex items-center justify-center text-white text-[9px] font-bold shrink-0">
+                                    {av(entry.updatedByName)}
+                                </span>
+                                <span className="font-semibold text-gray-800">{entry.updatedByName}</span>
+                                <span className="font-mono text-gray-400 text-[10px]">#{entry.updatedBy.slice(-8)}</span>
                             </div>
+                            <span className="text-gray-400 text-[10px]" title={formatFull(entry.updatedAt)}>
+                                {timeAgo(entry.updatedAt)}
+                            </span>
+                        </div>
+
+                        {/* Body: old → new for title and/or content */}
+                        <div className="divide-y divide-gray-100">
+                            {/* Title diff */}
+                            {entry.prev.title !== entry.curr.title && (
+                                <div className="px-3 py-2.5">
+                                    <p className="text-[9px] text-gray-400 uppercase tracking-wider font-semibold mb-1.5">Title</p>
+                                    <div className="flex gap-1.5 items-start mb-1">
+                                        <span className="text-red-500 font-mono shrink-0 mt-px">−</span>
+                                        <p className="text-gray-500 line-through leading-relaxed">{entry.prev.title}</p>
+                                    </div>
+                                    <div className="flex gap-1.5 items-start">
+                                        <span className="text-green-600 font-mono shrink-0 mt-px">+</span>
+                                        <p className="text-gray-800 leading-relaxed">{entry.curr.title}</p>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Content diff */}
+                            {entry.prev.content !== entry.curr.content && (
+                                <div className="px-3 py-2.5">
+                                    <p className="text-[9px] text-gray-400 uppercase tracking-wider font-semibold mb-1.5">Content</p>
+                                    <div className="flex gap-1.5 items-start mb-1">
+                                        <span className="text-red-500 font-mono shrink-0 mt-px">−</span>
+                                        <p className="text-gray-500 line-through leading-relaxed">{entry.prev.content}</p>
+                                    </div>
+                                    <div className="flex gap-1.5 items-start">
+                                        <span className="text-green-600 font-mono shrink-0 mt-px">+</span>
+                                        <p className="text-gray-800 leading-relaxed">{entry.curr.content}</p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
-                </li>
-            </ol>
+                ))}
+
+                {/* Original creation — always at bottom */}
+                <div className="border border-gray-200 rounded-lg overflow-hidden text-xs">
+                    <div className="flex items-center justify-between px-3 py-2 bg-gray-50">
+                        <div className="flex items-center gap-2">
+                            <span className="w-5 h-5 rounded-full bg-gray-300 flex items-center justify-center text-gray-700 text-[9px] font-bold shrink-0">
+                                {av(authorName)}
+                            </span>
+                            <span className="font-semibold text-gray-800">{authorName}</span>
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-gray-200 text-gray-500">created</span>
+                        </div>
+                        <span className="text-gray-400 text-[10px]" title={formatFull(createdAt)}>{timeAgo(createdAt)}</span>
+                    </div>
+                </div>
+            </div>
         </div>
     );
 }
 
+
 // ─── Notification Bell ────────────────────────────────────────────────────────
 
-function NotificationBell({ session, editRequests, onAction, onRefresh }: {
-    session: SessionUser;
+function NotificationBell({ editRequests, onAction, onRefresh }: {
     editRequests: EditRequests;
     onAction: (msg: string, type?: 'success' | 'error') => void;
     onRefresh: () => void;
@@ -170,7 +171,6 @@ function NotificationBell({ session, editRequests, onAction, onRefresh }: {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
-    // Badge count: pending incoming (for owner) + newly approved outgoing (for requester)
     const pendingIncoming = editRequests.incoming.filter(r => r.status === 'pending');
     const approvedOutgoing = editRequests.outgoing.filter(r => r.status === 'approved');
     const badgeCount = pendingIncoming.length + approvedOutgoing.length;
@@ -192,7 +192,7 @@ function NotificationBell({ session, editRequests, onAction, onRefresh }: {
             });
             const json = await res.json();
             if (!res.ok) throw new Error(json.error);
-            onAction(action === 'approve' ? 'Request approved! User can now edit.' : 'Request denied.');
+            onAction(action === 'approve' ? 'Request approved.' : 'Request denied.');
             onRefresh();
         } catch (err: unknown) {
             onAction(err instanceof Error ? err.message : 'Action failed', 'error');
@@ -203,65 +203,62 @@ function NotificationBell({ session, editRequests, onAction, onRefresh }: {
         <div className="relative" ref={ref}>
             <button
                 onClick={() => setOpen(v => !v)}
-                className="relative w-9 h-9 flex items-center justify-center rounded-xl hover:bg-white/10 transition-all text-slate-300 hover:text-white"
+                className="relative w-9 h-9 flex items-center justify-center rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors text-gray-600"
                 title="Notifications"
             >
-                🔔
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
                 {badgeCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 rounded-full text-[9px] font-bold text-white flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-black rounded-full text-[9px] font-bold text-white flex items-center justify-center">
                         {badgeCount > 9 ? '9+' : badgeCount}
                     </span>
                 )}
             </button>
 
             {open && (
-                <div className="absolute right-0 top-11 w-80 bg-slate-900 border border-white/10 rounded-2xl shadow-2xl z-50 overflow-hidden">
-                    <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-white">Notifications</h3>
-                        <button onClick={() => setOpen(false)} className="text-slate-500 hover:text-white text-lg">✕</button>
+                <div className="absolute right-0 top-11 w-80 bg-white border border-gray-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
+                        <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-gray-700 text-lg leading-none">✕</button>
                     </div>
 
-                    <div className="max-h-96 overflow-y-auto">
-                        {/* Incoming requests (I am the owner) */}
+                    <div className="max-h-96 overflow-y-auto divide-y divide-gray-100">
                         {editRequests.incoming.length > 0 && (
                             <div>
-                                <p className="px-4 py-2 text-[10px] font-semibold text-slate-500 uppercase tracking-wider bg-slate-800/50">
+                                <p className="px-4 py-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50">
                                     Edit Requests for Your Posts
                                 </p>
                                 {editRequests.incoming.map(r => (
-                                    <div key={r._id} className="px-4 py-3 border-b border-white/5 hover:bg-white/5 transition-colors">
+                                    <div key={r._id} className="px-4 py-3 hover:bg-gray-50 transition-colors">
                                         <div className="flex items-start gap-2 mb-2">
-                                            <div className="w-6 h-6 rounded-full bg-violet-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">
+                                            <div className="w-6 h-6 rounded-full bg-black flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">
                                                 {av(r.requesterName)}
                                             </div>
                                             <div className="min-w-0">
-                                                <p className="text-xs text-slate-200">
-                                                    <span className="font-medium">{r.requesterName}</span>
-                                                    <span className="text-slate-400"> wants to edit </span>
-                                                    <span className="font-medium text-indigo-400 truncate">"{r.postTitle}"</span>
+                                                <p className="text-xs text-gray-700">
+                                                    <span className="font-semibold">{r.requesterName}</span>
+                                                    <span className="text-gray-400"> wants to edit </span>
+                                                    <span className="font-semibold">"{r.postTitle}"</span>
                                                 </p>
-                                                <p className="text-[10px] text-slate-600 mt-0.5">{timeAgo(r.createdAt)}</p>
+                                                <p className="text-[10px] text-gray-400 mt-0.5">{timeAgo(r.createdAt)}</p>
                                             </div>
                                         </div>
                                         {r.status === 'pending' ? (
                                             <div className="flex gap-2 ml-8">
-                                                <button
-                                                    onClick={() => handleAction(r._id, 'approve')}
-                                                    className="flex-1 text-[11px] py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/20 transition-all font-medium"
-                                                >
-                                                    ✅ Approve
+                                                <button onClick={() => handleAction(r._id, 'approve')}
+                                                    className="flex-1 text-[11px] py-1.5 rounded-md bg-black text-white hover:bg-gray-800 transition-colors font-medium">
+                                                    Approve
                                                 </button>
-                                                <button
-                                                    onClick={() => handleAction(r._id, 'deny')}
-                                                    className="flex-1 text-[11px] py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/40 text-red-400 border border-red-500/20 transition-all font-medium"
-                                                >
-                                                    ❌ Deny
+                                                <button onClick={() => handleAction(r._id, 'deny')}
+                                                    className="flex-1 text-[11px] py-1.5 rounded-md border border-gray-300 text-gray-600 hover:bg-gray-100 transition-colors font-medium">
+                                                    Deny
                                                 </button>
                                             </div>
                                         ) : (
                                             <div className="ml-8">
-                                                <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${r.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
-                                                    {r.status === 'approved' ? '✅ Approved' : '❌ Denied'}
+                                                <span className={`text-[11px] font-medium px-2 py-0.5 rounded ${r.status === 'approved' ? 'bg-gray-100 text-gray-700' : 'bg-gray-100 text-gray-500 line-through'}`}>
+                                                    {r.status === 'approved' ? 'Approved' : 'Denied'}
                                                 </span>
                                             </div>
                                         )}
@@ -270,26 +267,23 @@ function NotificationBell({ session, editRequests, onAction, onRefresh }: {
                             </div>
                         )}
 
-                        {/* Outgoing requests (I am the requester) */}
                         {editRequests.outgoing.length > 0 && (
                             <div>
-                                <p className="px-4 py-2 text-[10px] font-semibold text-slate-500 uppercase tracking-wider bg-slate-800/50">
+                                <p className="px-4 py-2 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50">
                                     Your Edit Requests
                                 </p>
                                 {editRequests.outgoing.map(r => (
-                                    <div key={r._id} className="px-4 py-3 border-b border-white/5 hover:bg-white/5 transition-colors">
-                                        <p className="text-xs text-slate-300 mb-1">
-                                            <span className="text-indigo-400 font-medium">"{r.postTitle}"</span>
-                                        </p>
+                                    <div key={r._id} className="px-4 py-3 hover:bg-gray-50 transition-colors">
+                                        <p className="text-xs text-gray-700 font-semibold mb-1">"{r.postTitle}"</p>
                                         <div className="flex items-center justify-between">
-                                            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${r.status === 'approved' ? 'bg-emerald-500/20 text-emerald-400' :
-                                                    r.status === 'denied' ? 'bg-red-500/20 text-red-400' :
-                                                        'bg-amber-500/20 text-amber-400'
+                                            <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${r.status === 'approved' ? 'border-black text-black bg-white' :
+                                                r.status === 'denied' ? 'border-gray-300 text-gray-400 bg-gray-50' :
+                                                    'border-gray-300 text-gray-500 bg-gray-50'
                                                 }`}>
-                                                {r.status === 'approved' ? '✅ Approved — you can edit!' :
-                                                    r.status === 'denied' ? '❌ Denied' : '⏳ Pending approval'}
+                                                {r.status === 'approved' ? 'Approved — edit now' :
+                                                    r.status === 'denied' ? 'Denied' : 'Pending approval'}
                                             </span>
-                                            <span className="text-[10px] text-slate-600">{timeAgo(r.createdAt)}</span>
+                                            <span className="text-[10px] text-gray-400">{timeAgo(r.createdAt)}</span>
                                         </div>
                                     </div>
                                 ))}
@@ -297,9 +291,9 @@ function NotificationBell({ session, editRequests, onAction, onRefresh }: {
                         )}
 
                         {editRequests.incoming.length === 0 && editRequests.outgoing.length === 0 && (
-                            <div className="px-4 py-8 text-center text-slate-600 text-sm">
+                            <div className="px-4 py-10 text-center text-gray-400 text-sm">
                                 <p className="text-2xl mb-2">🔕</p>
-                                <p>No notifications yet</p>
+                                <p>No notifications</p>
                             </div>
                         )}
                     </div>
@@ -340,7 +334,7 @@ export default function PostsPage() {
 
     const fetchPosts = useCallback(async () => {
         try {
-            const res = await fetch('/api/posts');
+            const res = await fetch('/api/posts', { cache: 'no-store' });
             setPosts((await res.json()).data ?? []);
         } catch { showToast('Failed to load posts', 'error'); }
     }, []);
@@ -356,7 +350,6 @@ export default function PostsPage() {
         Promise.all([fetchSession(), fetchPosts()]).finally(() => setLoading(false));
     }, [fetchSession, fetchPosts]);
 
-    // Fetch edit requests once session is known
     useEffect(() => {
         if (session) fetchEditRequests();
         else setEditRequests({ incoming: [], outgoing: [] });
@@ -393,23 +386,21 @@ export default function PostsPage() {
         try {
             if (modalMode === 'create') {
                 const res = await fetch('/api/posts', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(form),
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
                 });
                 if (!res.ok) throw new Error((await res.json()).error);
-                showToast('Post created!');
+                closeModal();
+                await fetchPosts();
+                showToast('Post created.');
             } else if (modalMode === 'edit' && selectedPost) {
                 const res = await fetch(`/api/posts/${selectedPost._id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(form),
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form),
                 });
                 if (!res.ok) throw new Error((await res.json()).error);
-                showToast('Post updated!');
+                closeModal();
+                await fetchPosts();
+                showToast('Post updated.');
             }
-            closeModal();
-            fetchPosts();
         } catch (err: unknown) {
             showToast(err instanceof Error ? err.message : 'Something went wrong', 'error');
         } finally { setSaving(false); }
@@ -419,9 +410,8 @@ export default function PostsPage() {
         try {
             const res = await fetch(`/api/posts/${id}`, { method: 'DELETE' });
             if (!res.ok) throw new Error((await res.json()).error);
-            showToast('Post deleted!');
-            setDeleteConfirm(null);
-            fetchPosts();
+            showToast('Post deleted.');
+            setDeleteConfirm(null); fetchPosts();
         } catch (err: unknown) {
             showToast(err instanceof Error ? err.message : 'Delete failed', 'error');
         }
@@ -431,20 +421,17 @@ export default function PostsPage() {
         setRequestingPostId(postId);
         try {
             const res = await fetch('/api/edit-requests', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ postId }),
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ postId }),
             });
             const json = await res.json();
             if (!res.ok) throw new Error(json.error);
-            showToast('Edit request sent! Waiting for owner approval.');
+            showToast('Edit request sent. Waiting for owner approval.');
             fetchEditRequests();
         } catch (err: unknown) {
             showToast(err instanceof Error ? err.message : 'Request failed', 'error');
         } finally { setRequestingPostId(null); }
     };
 
-    // Determine the edit button state for a given post
     const getEditButtonState = (post: Post): 'author' | 'approved' | 'pending' | 'denied' | 'none' => {
         if (!session) return 'none';
         if (session.userId === post.authorId) return 'author';
@@ -454,51 +441,49 @@ export default function PostsPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white">
+        <div className="min-h-screen bg-white text-gray-900 font-sans">
 
             {/* ── Toast ── */}
             {toast && (
-                <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-2xl text-sm font-medium ${toast.type === 'success' ? 'bg-emerald-500/90' : 'bg-red-500/90'
+                <div className={`fixed top-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium border ${toast.type === 'success'
+                    ? 'bg-white border-gray-200 text-gray-800'
+                    : 'bg-black border-black text-white'
                     }`}>
                     {toast.msg}
                 </div>
             )}
 
             {/* ── Header ── */}
-            <header className="border-b border-white/10 backdrop-blur-sm bg-white/5 sticky top-0 z-30">
-                <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                        <Link href="/" className="text-xl font-bold bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
-                            📝 Posts
-                        </Link>
-                        <span className="text-slate-600 text-sm hidden sm:block">{posts.length} post{posts.length !== 1 ? 's' : ''}</span>
+            <header className="border-b border-gray-200 bg-white sticky top-0 z-30">
+                <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <Link href="/" className="text-lg font-bold text-black tracking-tight">Posts</Link>
+                        <span className="text-gray-400 text-sm">{posts.length} post{posts.length !== 1 ? 's' : ''}</span>
                     </div>
 
                     <div className="flex items-center gap-3">
                         {session ? (
                             <>
-                                <span className="hidden sm:block text-slate-300 text-sm">{session.name}</span>
-                                {/* Notification Bell */}
+                                <span className="hidden sm:block text-sm text-gray-600">{session.name}</span>
                                 <NotificationBell
-                                    session={session}
                                     editRequests={editRequests}
                                     onAction={(msg, type) => showToast(msg, type)}
                                     onRefresh={() => { fetchEditRequests(); fetchPosts(); }}
                                 />
                                 <button
                                     onClick={openCreate}
-                                    className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition-all px-4 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-indigo-900/40"
+                                    className="bg-black text-white text-sm px-4 py-2 rounded-lg hover:bg-gray-800 active:scale-95 transition-all font-medium"
                                 >
-                                    <span className="text-base leading-none">+</span> New Post
+                                    + New Post
                                 </button>
-                                <button onClick={handleLogout} className="text-slate-400 hover:text-white text-sm px-3 py-2 rounded-xl hover:bg-white/5 transition-all">
+                                <button onClick={handleLogout} className="text-sm text-gray-500 hover:text-gray-900 transition-colors px-2 py-2">
                                     Logout
                                 </button>
                             </>
                         ) : (
                             <div className="flex items-center gap-2">
-                                <Link href="/login" className="text-slate-300 hover:text-white text-sm px-4 py-2 rounded-xl hover:bg-white/5 transition-all">Login</Link>
-                                <Link href="/signup" className="bg-indigo-600 hover:bg-indigo-500 text-sm px-4 py-2 rounded-xl font-semibold transition-all">Sign Up</Link>
+                                <Link href="/login" className="text-sm text-gray-600 hover:text-gray-900 px-3 py-2 transition-colors">Login</Link>
+                                <Link href="/signup" className="bg-black text-white text-sm px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors font-medium">Sign Up</Link>
                             </div>
                         )}
                     </div>
@@ -506,103 +491,96 @@ export default function PostsPage() {
             </header>
 
             {/* ── Main ── */}
-            <main className="max-w-5xl mx-auto px-6 py-10">
+            <main className="max-w-4xl mx-auto px-6 py-10">
                 {!session && (
-                    <div className="mb-8 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl px-6 py-4">
-                        <p className="text-slate-300 text-sm">
-                            👋 Posts are public.{' '}
-                            <Link href="/login" className="text-indigo-400 hover:underline">Login</Link> to create or edit posts.
+                    <div className="mb-8 border border-gray-200 rounded-lg px-5 py-4 bg-gray-50">
+                        <p className="text-sm text-gray-600">
+                            Posts are public.{' '}
+                            <Link href="/login" className="text-black font-medium underline underline-offset-2">Login</Link> to create or edit posts.
                         </p>
                     </div>
                 )}
 
                 {loading ? (
                     <div className="flex items-center justify-center h-64">
-                        <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                        <div className="w-8 h-8 border-2 border-gray-900 border-t-transparent rounded-full animate-spin" />
                     </div>
                 ) : posts.length === 0 ? (
-                    <div className="text-center py-24 text-slate-500">
-                        <p className="text-5xl mb-4">📭</p>
-                        <p className="text-lg">No posts yet. {session ? 'Create the first one!' : 'Login to create one!'}</p>
+                    <div className="text-center py-24 text-gray-400">
+                        <p className="text-4xl mb-4">○</p>
+                        <p>No posts yet. {session ? 'Create the first one.' : 'Login to create one.'}</p>
                     </div>
                 ) : (
-                    <div className="space-y-6">
+                    <div className="space-y-4">
                         {posts.map((post) => {
                             const editState = getEditButtonState(post);
                             return (
-                                <article
-                                    key={post._id}
-                                    className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden transition-all duration-300 hover:border-indigo-500/30 hover:shadow-xl hover:shadow-indigo-900/20"
-                                >
-                                    {/* ── Post body ── */}
-                                    <div className="p-6">
-                                        <div className="flex items-start justify-between gap-4 mb-3">
-                                            <h2 className="font-semibold text-white text-lg leading-snug">{post.title}</h2>
+                                <article key={post._id} className="bg-white border border-gray-200 rounded-xl">
+                                    <div className="px-6 py-5">
+                                        {/* Title + actions */}
+                                        <div className="flex items-start justify-between gap-4 mb-2">
+                                            <h2 className="font-semibold text-gray-900 text-base leading-snug">{post.title}</h2>
 
-                                            {/* Action buttons */}
                                             {session && (
                                                 <div className="flex gap-2 shrink-0 flex-wrap justify-end">
-                                                    {/* Edit / Request Edit button */}
+                                                    {/* Edit button states */}
                                                     {editState === 'author' || editState === 'approved' ? (
                                                         <button
                                                             onClick={() => openEdit(post)}
-                                                            className="text-xs px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-400 hover:text-indigo-300 border border-indigo-500/20 transition-all"
+                                                            className="text-xs px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 transition-colors font-medium"
                                                         >
-                                                            {editState === 'approved' ? '✅ Edit Now' : '✏️ Edit'}
+                                                            {editState === 'approved' ? 'Edit (Approved)' : 'Edit'}
                                                         </button>
                                                     ) : editState === 'pending' ? (
-                                                        <button disabled className="text-xs px-3 py-1.5 rounded-lg bg-amber-600/10 text-amber-500/60 border border-amber-500/10 cursor-not-allowed">
-                                                            ⏳ Pending…
+                                                        <button disabled className="text-xs px-3 py-1.5 rounded-md border border-gray-200 text-gray-400 cursor-not-allowed font-medium">
+                                                            Pending…
                                                         </button>
                                                     ) : editState === 'denied' ? (
-                                                        <button disabled className="text-xs px-3 py-1.5 rounded-lg bg-red-600/10 text-red-500/60 border border-red-500/10 cursor-not-allowed">
-                                                            ❌ Denied
+                                                        <button disabled className="text-xs px-3 py-1.5 rounded-md border border-gray-200 text-gray-400 cursor-not-allowed font-medium line-through">
+                                                            Denied
                                                         </button>
                                                     ) : (
-                                                        // editState === 'none' — not the author, no request yet
                                                         <button
                                                             onClick={() => handleRequestEdit(post._id)}
                                                             disabled={requestingPostId === post._id}
-                                                            className="text-xs px-3 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/40 text-violet-400 hover:text-violet-300 border border-violet-500/20 transition-all disabled:opacity-50"
+                                                            className="text-xs px-3 py-1.5 rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100 transition-colors font-medium disabled:opacity-40"
                                                         >
-                                                            {requestingPostId === post._id ? '…' : '📨 Request Edit'}
+                                                            {requestingPostId === post._id ? '…' : 'Request Edit'}
                                                         </button>
                                                     )}
 
-                                                    {/* Delete — author only */}
                                                     {session.userId === post.authorId && (
                                                         <button
                                                             onClick={() => setDeleteConfirm(post._id)}
-                                                            className="text-xs px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/40 text-red-400 hover:text-red-300 border border-red-500/20 transition-all"
+                                                            className="text-xs px-3 py-1.5 rounded-md border border-gray-200 text-gray-400 hover:border-red-300 hover:text-red-500 transition-colors font-medium"
                                                         >
-                                                            🗑️ Delete
+                                                            Delete
                                                         </button>
                                                     )}
                                                 </div>
                                             )}
                                         </div>
 
-                                        <p className="text-slate-400 text-sm leading-relaxed mb-4">{post.content}</p>
+                                        {/* Content */}
+                                        <p className="text-gray-600 text-sm leading-relaxed mb-4">{post.content}</p>
 
-                                        {/* Author + timestamps */}
-                                        <div className="flex items-center justify-between text-xs text-slate-500 flex-wrap gap-2">
+                                        {/* Meta */}
+                                        <div className="flex items-center justify-between text-xs text-gray-400 flex-wrap gap-2">
                                             <div className="flex items-center gap-2">
-                                                <span className="w-5 h-5 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold">{av(post.author?.name ?? '?')}</span>
-                                                <span>{post.author?.name ?? 'Unknown'}</span>
-                                                <span className="font-mono text-[10px] text-slate-700">({post.authorId.slice(-8)})</span>
+                                                <span className="w-5 h-5 rounded-full bg-gray-900 flex items-center justify-center text-white text-[10px] font-bold">{av(post.author?.name ?? '?')}</span>
+                                                <span className="text-gray-600 font-medium">{post.author?.name ?? 'Unknown'}</span>
+                                                <span className="font-mono text-gray-300">·{post.authorId.slice(-8)}</span>
                                             </div>
                                             <div className="flex items-center gap-3">
                                                 <span title={formatFull(post.createdAt)}>Created {timeAgo(post.createdAt)}</span>
                                                 {post.editHistory?.length > 0 && (
-                                                    <span className="text-amber-600/80" title={formatFull(post.updatedAt)}>· Last edited {timeAgo(post.updatedAt)}</span>
+                                                    <span title={formatFull(post.updatedAt)}>· Edited {timeAgo(post.updatedAt)}</span>
                                                 )}
                                             </div>
                                         </div>
-                                    </div>
 
-                                    {/* ── Commits timeline ── */}
-                                    <div className="px-6 pb-6">
-                                        <CommitsTimeline
+                                        {/* Updates list */}
+                                        <UpdateList
                                             history={post.editHistory ?? []}
                                             authorName={post.author?.name ?? 'Unknown'}
                                             createdAt={post.createdAt}
@@ -617,31 +595,31 @@ export default function PostsPage() {
 
             {/* ── Create / Edit Modal ── */}
             {modalMode && (
-                <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeModal}>
-                    <div className="bg-slate-900 border border-white/10 rounded-2xl w-full max-w-lg shadow-2xl" onClick={e => e.stopPropagation()}>
-                        <div className="p-6 border-b border-white/10 flex items-center justify-between">
-                            <h2 className="text-lg font-semibold">{modalMode === 'create' ? '✨ New Post' : '✏️ Edit Post'}</h2>
-                            <button onClick={closeModal} className="text-slate-400 hover:text-white text-xl">✕</button>
+                <div className="fixed inset-0 z-40 bg-black/30 flex items-center justify-center p-4" onClick={closeModal}>
+                    <div className="bg-white border border-gray-200 rounded-xl w-full max-w-lg shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                            <h2 className="text-base font-semibold text-gray-900">{modalMode === 'create' ? 'New Post' : 'Edit Post'}</h2>
+                            <button onClick={closeModal} className="text-gray-400 hover:text-gray-700 text-xl leading-none">✕</button>
                         </div>
                         <div className="p-6 space-y-4">
                             <div>
-                                <label className="block text-xs font-medium text-slate-400 mb-1.5">Title</label>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Title</label>
                                 <input type="text" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })}
-                                    placeholder="Enter post title…"
-                                    className="w-full bg-slate-800 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors" />
+                                    placeholder="Post title"
+                                    className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-gray-900 transition-colors" />
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-slate-400 mb-1.5">Content</label>
+                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Content</label>
                                 <textarea value={form.content} onChange={e => setForm({ ...form, content: e.target.value })}
-                                    placeholder="Write your post content…" rows={6}
-                                    className="w-full bg-slate-800 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors resize-none" />
+                                    placeholder="Write your post…" rows={6}
+                                    className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-gray-900 transition-colors resize-none" />
                             </div>
                         </div>
-                        <div className="p-6 border-t border-white/10 flex gap-3 justify-end">
-                            <button onClick={closeModal} className="px-4 py-2 rounded-xl text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-all">Cancel</button>
+                        <div className="px-6 py-4 border-t border-gray-100 flex gap-3 justify-end">
+                            <button onClick={closeModal} className="px-4 py-2 rounded-lg text-sm text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors">Cancel</button>
                             <button onClick={handleSave} disabled={saving}
-                                className="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-all active:scale-95">
-                                {saving ? 'Saving…' : modalMode === 'create' ? 'Create Post' : 'Save Changes'}
+                                className="px-5 py-2 rounded-lg text-sm font-semibold bg-black text-white hover:bg-gray-800 disabled:opacity-40 transition-colors active:scale-95">
+                                {saving ? 'Saving…' : modalMode === 'create' ? 'Publish' : 'Save'}
                             </button>
                         </div>
                     </div>
@@ -650,13 +628,13 @@ export default function PostsPage() {
 
             {/* ── Delete Confirm ── */}
             {deleteConfirm && (
-                <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setDeleteConfirm(null)}>
-                    <div className="bg-slate-900 border border-red-500/30 rounded-2xl w-full max-w-sm p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-                        <h3 className="text-lg font-semibold mb-2">Delete Post?</h3>
-                        <p className="text-slate-400 text-sm mb-6">This action cannot be undone.</p>
+                <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4" onClick={() => setDeleteConfirm(null)}>
+                    <div className="bg-white border border-gray-200 rounded-xl w-full max-w-sm p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <h3 className="text-base font-semibold text-gray-900 mb-1">Delete this post?</h3>
+                        <p className="text-sm text-gray-500 mb-6">This cannot be undone.</p>
                         <div className="flex gap-3 justify-end">
-                            <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 rounded-xl text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-all">Cancel</button>
-                            <button onClick={() => handleDelete(deleteConfirm)} className="px-5 py-2 rounded-xl text-sm font-semibold bg-red-600 hover:bg-red-500 transition-all active:scale-95">Delete</button>
+                            <button onClick={() => setDeleteConfirm(null)} className="px-4 py-2 rounded-lg text-sm text-gray-500 hover:bg-gray-100 transition-colors">Cancel</button>
+                            <button onClick={() => handleDelete(deleteConfirm)} className="px-4 py-2 rounded-lg text-sm font-semibold bg-black text-white hover:bg-gray-800 transition-colors">Delete</button>
                         </div>
                     </div>
                 </div>

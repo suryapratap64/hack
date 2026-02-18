@@ -32,74 +32,59 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-4">
-            <div className="w-full max-w-md">
-                {/* Logo */}
-                <div className="text-center mb-8">
-                    <div className="text-5xl mb-3">📝</div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">
-                        Welcome back
-                    </h1>
-                    <p className="text-slate-400 mt-2 text-sm">Sign in to your account</p>
+        <div className="min-h-screen bg-white flex items-center justify-center p-4">
+            <div className="w-full max-w-sm">
+                {/* Header */}
+                <div className="mb-8">
+                    <Link href="/" className="text-sm text-gray-400 hover:text-gray-700 transition-colors">← Back</Link>
+                    <h1 className="text-2xl font-bold text-gray-900 mt-4">Sign in</h1>
+                    <p className="text-gray-500 text-sm mt-1">Enter your credentials to continue</p>
                 </div>
 
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-8 backdrop-blur-sm shadow-2xl">
-                    <form onSubmit={handleSubmit} className="space-y-5">
-                        {error && (
-                            <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-4 py-3 rounded-xl">
-                                {error}
-                            </div>
-                        )}
-
-                        <div>
-                            <label className="block text-xs font-medium text-slate-400 mb-1.5">Email</label>
-                            <input
-                                type="email"
-                                required
-                                value={form.email}
-                                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                                placeholder="you@example.com"
-                                className="w-full bg-slate-800/80 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30 transition-all"
-                            />
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    {error && (
+                        <div className="border border-gray-200 bg-gray-50 text-gray-700 text-sm px-4 py-3 rounded-lg">
+                            {error}
                         </div>
+                    )}
 
-                        <div>
-                            <label className="block text-xs font-medium text-slate-400 mb-1.5">Password</label>
-                            <input
-                                type="password"
-                                required
-                                value={form.password}
-                                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                                placeholder="••••••••"
-                                className="w-full bg-slate-800/80 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30 transition-all"
-                            />
-                        </div>
+                    <div>
+                        <label className="block text-xs font-medium text-gray-500 mb-1.5">Email</label>
+                        <input
+                            type="email"
+                            required
+                            value={form.email}
+                            onChange={e => setForm({ ...form, email: e.target.value })}
+                            placeholder="you@example.com"
+                            className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-gray-900 transition-colors"
+                        />
+                    </div>
 
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98] py-3 rounded-xl text-sm font-semibold text-white shadow-lg shadow-indigo-900/40 mt-2"
-                        >
-                            {loading ? (
-                                <span className="flex items-center justify-center gap-2">
-                                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                    Signing in…
-                                </span>
-                            ) : 'Sign In'}
-                        </button>
-                    </form>
+                    <div>
+                        <label className="block text-xs font-medium text-gray-500 mb-1.5">Password</label>
+                        <input
+                            type="password"
+                            required
+                            value={form.password}
+                            onChange={e => setForm({ ...form, password: e.target.value })}
+                            placeholder="Your password"
+                            className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-gray-900 transition-colors"
+                        />
+                    </div>
 
-                    <p className="text-center text-slate-500 text-sm mt-6">
-                        Don&apos;t have an account?{' '}
-                        <Link href="/signup" className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors">
-                            Sign up
-                        </Link>
-                    </p>
-                </div>
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full bg-black text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-gray-800 disabled:opacity-40 transition-colors active:scale-[0.98] mt-2"
+                    >
+                        {loading ? 'Signing in…' : 'Sign in'}
+                    </button>
+                </form>
 
-                <p className="text-center mt-6">
-                    <Link href="/" className="text-slate-600 hover:text-slate-400 text-xs transition-colors">
-                        ← Back to home
+                <p className="text-center text-gray-400 text-sm mt-6">
+                    No account?{' '}
+                    <Link href="/signup" className="text-gray-900 font-medium underline underline-offset-2 hover:text-gray-600 transition-colors">
+                        Create one
                     </Link>
                 </p>
             </div>
